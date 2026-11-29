@@ -33,8 +33,16 @@ public sealed class ConverterTests : IDisposable
         return path;
     }
 
-    private static (int w, int h) WicSize(string path)
+    private static (int w, int h) ImageSize(string path)
     {
+        // Windows Server (GitHub's runners) has no WIC codec for WebP.
+        if (path.EndsWith(".webp"))
+        {
+            using var bmp = SKBitmap.Decode(path);
+            Assert.NotNull(bmp);
+            return (bmp.Width, bmp.Height);
+        }
+
         using var fs = File.OpenRead(path);
         var frame = BitmapDecoder.Create(fs, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
         return (frame.PixelWidth, frame.PixelHeight);
@@ -52,7 +60,7 @@ public sealed class ConverterTests : IDisposable
 
         Assert.Equal(Path.Combine(_dir, "sample." + target), result.OutputPath);
         Assert.True(new FileInfo(result.OutputPath).Length > 0);
-        Assert.Equal((64, 40), WicSize(result.OutputPath));
+        Assert.Equal((64, 40), ImageSize(result.OutputPath));
     }
 
     [Fact]
