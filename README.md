@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="src/HoverConvert/Assets/HoverConvert.ico" width="96" alt="HoverConvert icon">
+</p>
+
+<h1 align="center">HoverConvert</h1>
+
+<p align="center">
+  Convert files right where they are. Hold <kbd>Ctrl</kbd>, nudge the mouse over a file in File Explorer, and pick a format.
+</p>
+
+---
+
+<!-- TODO: add a screenshot or GIF of the radial menu here, e.g. docs/demo.gif -->
+
+## Features
+
+- **Ctrl + hover gesture.** Hold <kbd>Ctrl</kbd> by itself and move the mouse a little over any file in File Explorer or on the desktop. A radial menu opens around the file. Ctrl+click, Ctrl+drag, Ctrl+scroll and shortcuts like Ctrl+C never trigger it.
+- **Works on selections.** Hover any selected file to convert the whole selection in one batch, with progress and cancel.
+- **Keyboard friendly.** Press <kbd>1</kbd>–<kbd>9</kbd>, or use the arrow keys or <kbd>Tab</kbd> and then <kbd>Enter</kbd>. <kbd>Esc</kbd> closes the menu.
+- **Never overwrites.** Output goes next to the original. If the name is taken, you get `name (1).ext`.
+- **Quiet.** Runs in the tray with small toasts that don't steal focus. Pause it, start it with Windows, or check which optional tools are installed.
+- **Respects your setup.** Follows the light/dark theme and accent colour, supports per-monitor DPI and long paths.
+
+## Supported conversions
+
+| From | To | Needs |
+|---|---|---|
+| PNG, JPG, WebP, GIF, BMP, TIFF | PNG, JPG, WebP, GIF, BMP, TIFF, ICO | nothing (built in) |
+| PDF | TXT, Markdown, DOCX (text only) | nothing (built in) |
+| PDF | DOCX (keeps layout) | LibreOffice, used when installed |
+| DOC, DOCX, ODT, RTF, TXT, PPT(X), XLS(X), ODP, ODS | PDF | LibreOffice |
+| DOC, RTF, ODT, TXT | DOCX | LibreOffice |
+| Markdown, HTML, EPUB | DOCX | Pandoc |
+| DOCX, ODT, RTF, HTML, EPUB, Markdown | Markdown, TXT, HTML | Pandoc |
+| MP3, WAV, FLAC, M4A, OGG, … | MP3, M4A, FLAC, WAV, OGG | FFmpeg |
+| MP4, MKV, MOV, WebM, AVI, … | MP4, MKV, WebM, MP3 (audio), GIF | FFmpeg |
+
+Options that need a missing tool still show in the menu, greyed out and labelled *Needs …*. Clicking one offers to copy or run the install command. Tools are found on `PATH`, in their standard install folders, and in winget/scoop/choco shims. A tool you install while HoverConvert is running is picked up without a restart.
+
+### Optional tools
+
+```powershell
+winget install TheDocumentFoundation.LibreOffice
+winget install JohnMacFarlane.Pandoc
+winget install Gyan.FFmpeg
+```
+
+## Install
+
+1. Download `HoverConvert.exe` from the [Releases](../../releases) page. It is a self-contained build, so no .NET install is needed.
+2. Run it. An icon appears in the tray and a short welcome tip is shown.
+3. Optionally, turn on **Start with Windows** from the tray menu.
+
+Requires Windows 10 or 11 (x64).
+
+## Build from source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+dotnet build HoverConvert.sln -c Release
+dotnet test --solution HoverConvert.sln -c Release
+dotnet run --project src/HoverConvert -c Release
+```
+
+To publish a single self-contained exe:
+
+```powershell
+dotnet publish src/HoverConvert -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+## Project layout
+
+```
+src/HoverConvert/
+  App.xaml(.cs)          startup, single instance, gesture → menu → job
+  InputHook.cs           low-level keyboard/mouse hooks on their own thread
+  ExplorerHelper.cs      finds the file (and selection) under the cursor
+  StaWorker.cs           STA thread for UI Automation / Shell COM calls
+  TrayIcon.cs, Settings.cs, Log.cs, Native.cs
+  Conversion/            catalog of options, converters, tool discovery, job runner
+  UI/                    radial menu, toasts, theme
+tests/HoverConvert.Tests/  xUnit v3 tests for the catalog and converters
+tools/make-icon.ps1        regenerates the app icon
+```
+
+## Troubleshooting
+
+- **The menu doesn't open.** Check that HoverConvert isn't paused in the tray menu. Hold Ctrl *alone*, without pressing anything else, and move the mouse a little. Apps running as administrator can't be hooked from a normal-privilege process.
+- **Something failed.** The error toast has *Copy details*. Logs are in `%LOCALAPPDATA%\HoverConvert` (tray → *Open log folder*).
+
+## Privacy
+
+Everything happens locally. HoverConvert never makes network requests and has no telemetry.
+
+## License
+
+[MIT](LICENSE). Third-party components:
+[SkiaSharp](https://github.com/mono/SkiaSharp) (MIT),
+[PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).
+LibreOffice, Pandoc and FFmpeg are not bundled. They run as separate programs, if you install them.

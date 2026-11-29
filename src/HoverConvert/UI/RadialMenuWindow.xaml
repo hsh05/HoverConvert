@@ -1,0 +1,47 @@
+<Window x:Class="HoverConvert.UI.RadialMenuWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HoverConvert" Width="320" Height="320"
+        AllowsTransparency="True" WindowStyle="None" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="True"
+        WindowStartupLocation="Manual" Left="-10000" Top="-10000"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Grid x:Name="Root" Opacity="0" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <ScaleTransform x:Name="RootScale" ScaleX="0.85" ScaleY="0.85"/>
+        </Grid.RenderTransform>
+
+        <!-- Backdrop disc: the whole disc is clickable, so a sloppy click still hits the right sector. -->
+        <Ellipse x:Name="Backdrop" Width="284" Height="284"
+                 Fill="{DynamicResource BackdropBrush}" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="1">
+            <Ellipse.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.28" Color="Black" RenderingBias="Performance"/>
+            </Ellipse.Effect>
+        </Ellipse>
+
+        <!-- Highlight wedge that follows the selected item -->
+        <Path x:Name="Wedge" Opacity="0" IsHitTestVisible="False">
+            <Path.RenderTransform>
+                <RotateTransform x:Name="WedgeRotate" CenterX="160" CenterY="160"/>
+            </Path.RenderTransform>
+        </Path>
+
+        <Canvas x:Name="ItemsCanvas" Width="320" Height="320"/>
+
+        <!-- Center badge -->
+        <Ellipse x:Name="CenterDisc" Width="96" Height="96" Fill="{DynamicResource SurfaceAltBrush}"
+                 Stroke="{DynamicResource StrokeBrush}" StrokeThickness="1" IsHitTestVisible="False">
+            <Ellipse.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.18" Color="Black" RenderingBias="Performance"/>
+            </Ellipse.Effect>
+        </Ellipse>
+        <StackPanel Width="84" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <TextBlock x:Name="CenterTitle" Text="PDF" FontSize="19" FontWeight="SemiBold" TextAlignment="Center"
+                       Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="CenterSub" Text="file.pdf" FontSize="10.5" Margin="0,1,0,0" TextAlignment="Center"
+                       Foreground="{DynamicResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+        </StackPanel>
+    </Grid>
+</Window>

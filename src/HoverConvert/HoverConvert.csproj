@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <ApplicationIcon>Assets\HoverConvert.ico</ApplicationIcon>
+
+    <AssemblyName>HoverConvert</AssemblyName>
+    <RootNamespace>HoverConvert</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>HoverConvert</Product>
+    <Description>Convert files straight from File Explorer with a Ctrl + hover radial menu.</Description>
+    <Copyright>Copyright (c) 2026 HoverConvert contributors</Copyright>
+  </PropertyGroup>
+
+  <!-- WPF and WinForms both define Application, MessageBox, etc. Keep WinForms out of the global usings;
+       it is only used for the tray icon, referenced with full names. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\HoverConvert.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="SkiaSharp" Version="4.157.0" />
+  </ItemGroup>
+
+</Project>
