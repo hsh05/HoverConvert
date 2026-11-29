@@ -103,4 +103,6 @@ Files are converted on your PC. HoverConvert has no telemetry, never uploads you
 [MIT](LICENSE). Third-party components:
 [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT),
 [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).
+The release exe also includes the .NET and Windows Desktop runtimes. All license texts are in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also built into the app (tray → *Licenses*).
 LibreOffice, Pandoc and FFmpeg are not bundled. They run as separate programs, if you install them.

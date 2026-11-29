@@ -26,11 +26,12 @@ public sealed class TrayIcon : IDisposable
         _autostart = new Forms.ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleAutostart());
         var tools = new Forms.ToolStripMenuItem("Check optional tools", null, (_, _) => ShowToolStatus());
         var logs = new Forms.ToolStripMenuItem("Open log folder", null, (_, _) => OpenFolder(Log.Directory));
+        var licenses = new Forms.ToolStripMenuItem("Licenses", null, (_, _) => Licenses.Show());
         var quit = new Forms.ToolStripMenuItem("Exit", null, (_, _) => exit());
 
         menu.Items.AddRange(new Forms.ToolStripItem[]
         {
-            header, new Forms.ToolStripSeparator(), howTo, _pause, _autostart, tools, logs,
+            header, new Forms.ToolStripSeparator(), howTo, _pause, _autostart, tools, logs, licenses,
             new Forms.ToolStripSeparator(), quit
         });
         menu.Opening += (_, _) => { try { _autostart.Checked = Settings.StartWithWindows; } catch { } };
