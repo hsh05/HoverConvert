@@ -31,7 +31,9 @@
 | DOC, DOCX, ODT, RTF, TXT, PPT(X), XLS(X), ODP, ODS | PDF | LibreOffice |
 | DOC, RTF, ODT, TXT | DOCX | LibreOffice |
 | Markdown, HTML, EPUB | DOCX | Pandoc |
-| DOCX, ODT, RTF, HTML, EPUB, Markdown | Markdown, TXT, HTML | Pandoc |
+| DOCX, ODT, RTF, HTML, EPUB, PPTX, XLSX | Markdown | Pandoc |
+| DOCX, ODT, RTF, HTML, EPUB, Markdown | TXT | Pandoc |
+| DOCX, ODT, EPUB, Markdown | HTML | Pandoc |
 | MP3, WAV, FLAC, M4A, OGG, … | MP3, M4A, FLAC, WAV, OGG | FFmpeg |
 | MP4, MKV, MOV, WebM, AVI, … | MP4, MKV, WebM, MP3 (audio), GIF | FFmpeg |
 
@@ -91,7 +93,10 @@ tools/make-icon.ps1        regenerates the app icon
 
 ## Privacy
 
-Everything happens locally. HoverConvert never makes network requests and has no telemetry.
+Files are converted on your PC. HoverConvert has no telemetry, never uploads your files, and makes no network requests of its own. Two things can go online through other programs:
+
+- **Install now** runs winget, which downloads the tool you chose.
+- Pandoc, LibreOffice or FFmpeg may fetch remote content that a file refers to, such as web images when Pandoc creates HTML.
 
 ## License
 

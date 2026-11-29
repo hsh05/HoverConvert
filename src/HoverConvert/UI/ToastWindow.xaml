@@ -69,7 +69,7 @@
 
             <!-- Status icon -->
             <Grid Width="28" Height="28" Margin="0,1,12,0" VerticalAlignment="Top">
-                <Ellipse x:Name="IconDisc" Fill="{DynamicResource AccentBrush}"/>
+                <Ellipse x:Name="IconDisc" Fill="{DynamicResource AccentFillBrush}"/>
                 <Path x:Name="SpinnerArc" Data="M14,4 A10,10 0 1 1 4,14" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.5"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed">
                     <Path.RenderTransform>

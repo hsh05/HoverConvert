@@ -66,7 +66,7 @@ public partial class ToastWindow : Window
             {
                 ToastKind.Success => "SuccessBrush",
                 ToastKind.Error => "ErrorBrush",
-                _ => "AccentBrush"
+                _ => "AccentFillBrush"
             }];
             IconGlyph.Data = Geometry.Parse(kind switch
             {
