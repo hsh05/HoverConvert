@@ -1,0 +1,9 @@
+<Project>
+  <!-- PDFsharp's package also contains fonts, samples and charting that aren't used. Don't ship them. -->
+  <Target Name="RemoveUnusedPdfSharpParts" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)"
+        Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'PDFsharp' and ('%(Filename)' == 'PdfSharp.WPFonts' or '%(Filename)' == 'PdfSharp.Snippets' or '%(Filename)' == 'PdfSharp.Quality' or '%(Filename)' == 'PdfSharp.Charting' or '%(Filename)' == 'PdfSharp.BarCodes')" />
+    </ItemGroup>
+  </Target>
+</Project>

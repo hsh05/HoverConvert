@@ -22,7 +22,13 @@ public static class Converter
     {
         if (!File.Exists(source)) throw new FileNotFoundException("The file no longer exists.", source);
 
-        string target = ReserveOutputPath(source, option.TargetExt);
+        if (option.Category == Category.Image && !option.IsCompress && ConversionCatalog.NormalizeExt(source) == "pdf")
+            return await PdfRenderer.ToImagesAsync(source, option.TargetExt, () => ReserveOutputPath(source, option.TargetExt), ct);
+
+        // Compressing keeps the extension exactly as it was (.jpeg stays .jpeg).
+        string target = option.IsCompress
+            ? ReserveOutputPath(source, Path.GetExtension(source).TrimStart('.'), " (compressed)")
+            : ReserveOutputPath(source, option.TargetExt);
         try
         {
             string? note = await Dispatch(source, target, option, ct);
@@ -42,6 +48,9 @@ public static class Converter
         string srcExt = ConversionCatalog.NormalizeExt(src);
         string t = opt.TargetExt;
 
+        if (opt.IsCompress)
+            return await Task.Run(() => Compressor.Compress(src, dest, ct), ct);
+
         if (opt.RequiredTool == Tool.Ffmpeg)
         {
             await Ffmpeg(src, dest, t, ConversionCatalog.VideoExts.Contains(Path.GetExtension(src).TrimStart('.').ToLowerInvariant()), ct);
@@ -56,6 +65,10 @@ public static class Converter
 
         switch (t)
         {
+            case "pdf" when opt.RequiredTool == Tool.None:
+                await Task.Run(() => ImageConverter.ToPdf(src, dest, ct), ct);
+                return null;
+
             case "pdf":
                 await LibreOffice(src, dest, "pdf", fromPdf: false, ct);
                 return null;
@@ -95,10 +108,10 @@ public static class Converter
     // ---------------- output naming ----------------
 
     /// <summary>Picks "name.ext" or the first free "name (n).ext" and creates an empty placeholder so parallel jobs never collide.</summary>
-    private static string ReserveOutputPath(string source, string ext)
+    private static string ReserveOutputPath(string source, string ext, string suffix = "")
     {
         string dir = Path.GetDirectoryName(source) ?? ".";
-        string baseName = Path.GetFileNameWithoutExtension(source);
+        string baseName = Path.GetFileNameWithoutExtension(source) + suffix;
         lock (NameGate)
         {
             string path = Path.Combine(dir, $"{baseName}.{ext}");

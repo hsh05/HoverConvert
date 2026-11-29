@@ -9,6 +9,10 @@ public sealed record ConversionOption(string TargetExt, Tool RequiredTool, Categ
 {
     /// <summary>Whether the required tool was found when the menu was built.</summary>
     public bool IsAvailable { get; init; } = true;
+
+    /// <summary>Pseudo target: make the file smaller and keep its format.</summary>
+    public const string Compress = "compress";
+    public bool IsCompress => TargetExt == Compress;
 }
 
 /// <summary>Which conversions are offered for which file types.</summary>
@@ -29,6 +33,16 @@ public static class ConversionCatalog
         string ext = (pathOrExt.Contains('.') ? Path.GetExtension(pathOrExt) : pathOrExt).TrimStart('.').ToLowerInvariant();
         return ext switch { "jpeg" => "jpg", "tif" => "tiff", "htm" => "html", _ => ext };
     }
+
+    /// <summary>
+    /// In a mixed selection, only the files this target makes sense for. Each keeps its own option,
+    /// because the same target can need a different converter (PNG vs. DOCX to PDF).
+    /// </summary>
+    public static List<(string File, ConversionOption Option)> Match(IEnumerable<string> files, string target) =>
+        files.Select(f => (File: f, Option: GetOptions(f).FirstOrDefault(o => o.TargetExt == target)))
+             .Where(e => e.Option != null)
+             .Select(e => (e.File, e.Option!))
+             .ToList();
 
     public static List<ConversionOption> GetOptions(string filePath)
     {
@@ -52,10 +66,19 @@ public static class ConversionCatalog
 
         if (PandocToHtml.Contains(raw)) Add("html", Tool.Pandoc, Category.Document);
 
+        // ----- PDF <-> images (built in) -----
+        if (raw == "pdf")
+        {
+            Add("jpg", Tool.None, Category.Image);
+            Add(ConversionOption.Compress, Tool.None, Category.Document);
+        }
+        if (ImageExts.Contains(raw)) Add("pdf", Tool.None, Category.Document);
+
         // ----- images (built in) -----
         if (ImageExts.Contains(raw))
             foreach (var t in new[] { "png", "jpg", "webp", "gif", "bmp", "tiff", "ico" })
                 Add(t, Tool.None, Category.Image);
+        if (ImageExts.Contains(raw)) Add(ConversionOption.Compress, Tool.None, Category.Image);
 
         // ----- audio / video (FFmpeg) -----
         if (AudioExts.Contains(raw))

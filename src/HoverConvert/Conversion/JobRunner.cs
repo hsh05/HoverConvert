@@ -18,14 +18,14 @@ public static class JobRunner
             return;
         }
 
-        // In a mixed selection, only convert the files this target makes sense for.
-        var eligible = files.Where(f => ConversionCatalog.GetOptions(f).Any(o => o.TargetExt == option.TargetExt)).ToList();
+        var eligible = ConversionCatalog.Match(files, option.TargetExt);
         int skipped = files.Count - eligible.Count;
         if (eligible.Count == 0) return;
 
+        string working = option.IsCompress ? "Compressing…" : $"Converting to {target}…";
         using var cts = new CancellationTokenSource();
-        string what = eligible.Count == 1 ? Path.GetFileName(eligible[0]) : $"{eligible.Count} files";
-        var toast = Toasts.Show(ToastKind.Progress, $"Converting to {target}…", what);
+        string what = eligible.Count == 1 ? Path.GetFileName(eligible[0].File) : $"{eligible.Count} files";
+        var toast = Toasts.Show(ToastKind.Progress, working, what);
         toast.SetProgress(eligible.Count == 1 ? null : 0);
         toast.SetActions(("Cancel", () => cts.Cancel()));
 
@@ -33,17 +33,18 @@ public static class JobRunner
         var notes = new List<string>();
         var errors = new List<(string file, Exception ex)>();
         var sw = Stopwatch.StartNew();
-        int done = 0;
+        int done = 0, notSmaller = 0;
 
         try
         {
             // Up to 3 files in parallel; LibreOffice and FFmpeg have their own limits inside Converter.
             await Parallel.ForEachAsync(eligible, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = cts.Token },
-                async (file, ct) =>
+                async (item, ct) =>
                 {
+                    string file = item.File;
                     try
                     {
-                        var r = await Task.Run(() => Converter.ConvertAsync(file, option, ct), ct);
+                        var r = await Task.Run(() => Converter.ConvertAsync(file, item.Option, ct), ct);
                         lock (outputs)
                         {
                             outputs.Add(r.OutputPath);
@@ -52,6 +53,11 @@ public static class JobRunner
                         Log.Info($"Converted '{file}' -> '{r.OutputPath}'");
                     }
                     catch (OperationCanceledException) { throw; }
+                    catch (NotSmallerException)
+                    {
+                        Interlocked.Increment(ref notSmaller);
+                        Log.Info($"'{file}' is already compact, left as it is");
+                    }
                     catch (Exception ex)
                     {
                         lock (errors) errors.Add((file, ex));
@@ -62,7 +68,7 @@ public static class JobRunner
                         _ = Application.Current.Dispatcher.BeginInvoke(() =>
                         {
                             toast.SetProgress((double)n / eligible.Count);
-                            toast.Set(ToastKind.Progress, $"Converting to {target}…", $"{n} of {eligible.Count} files");
+                            toast.Set(ToastKind.Progress, working, $"{n} of {eligible.Count} files");
                         });
                 });
         }
@@ -76,11 +82,21 @@ public static class JobRunner
 
         Log.Info($"Job to {target}: {outputs.Count} ok, {errors.Count} failed, {skipped} skipped in {sw.ElapsedMilliseconds} ms");
 
+        if (errors.Count == 0 && outputs.Count == 0)
+        {
+            Reuse(toast, ToastKind.Info, "Nothing to gain",
+                  notSmaller == 1 ? new NotSmallerException().Message : $"All {notSmaller} files are already about as small as they get.")
+                .SetActions().AutoClose(TimeSpan.FromSeconds(6));
+            return;
+        }
+
         if (errors.Count == 0)
         {
-            string title = outputs.Count == 1 ? $"Saved {Path.GetFileName(outputs[0])}" : $"Converted {outputs.Count} files to {target}";
-            string? msg = notes.FirstOrDefault();
-            if (skipped > 0) msg = (msg == null ? "" : msg + " ") + $"{skipped} file(s) skipped (can't become {target}).";
+            string title = outputs.Count == 1 ? $"Saved {Path.GetFileName(outputs[0])}" : option.IsCompress ? $"Compressed {outputs.Count} files"
+                : $"Converted {outputs.Count} files to {target}";
+            string? msg = outputs.Count > 1 && option.IsCompress ? null : notes.FirstOrDefault();
+            if (notSmaller > 0) msg = $"{notSmaller} file(s) were already compact.";
+            if (skipped > 0) msg = (msg == null ? "" : msg + " ") + $"{skipped} file(s) skipped ({(option.IsCompress ? "can't be compressed" : $"can't become {target}")}).";
             toast = Reuse(toast, ToastKind.Success, title, msg);
 
             var actions = new List<(string, Action)>();
@@ -100,7 +116,7 @@ public static class JobRunner
         }
 
         string errTitle = eligible.Count == 1
-            ? $"Couldn't convert {Path.GetFileName(badFile)}"
+            ? $"Couldn't {(option.IsCompress ? "compress" : "convert")} {Path.GetFileName(badFile)}"
             : $"{errors.Count} of {eligible.Count} files failed";
         toast = Reuse(toast, ToastKind.Error, errTitle, Friendly(firstError));
         var errActions = new List<(string, Action)> { ("Copy details", () => CopyDetails(errors)) };

@@ -22,6 +22,20 @@ public static class ImageConverter
     private static void Convert(string src, string dest, string target)
     {
         using var image = Decode(src);
+        Encode(image, dest, target);
+    }
+
+    /// <summary>Re-encodes an image that is already in memory (a rendered PDF page).</summary>
+    public static void Convert(byte[] encoded, string dest, string target)
+    {
+        var size = SKBitmap.DecodeBounds(encoded);
+        var info = new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+        using var image = SKBitmap.Decode(encoded, info) ?? throw new InvalidDataException("The rendered page couldn't be read.");
+        Encode(image, dest, target);
+    }
+
+    private static void Encode(SKBitmap image, string dest, string target)
+    {
         switch (target)
         {
             case "png": Save(image, dest, SKEncodedImageFormat.Png, 100); break;
@@ -41,16 +55,64 @@ public static class ImageConverter
         }
     }
 
+    // ---------------- PDF ----------------
+
+    /// <summary>One page per image (one per frame for multi-page TIFF scans): natural size at 96 DPI, but at most A4 length.</summary>
+    public static void ToPdf(string src, string dest, CancellationToken ct)
+    {
+        string ext = ConversionCatalog.NormalizeExt(src);
+        // JPGs stay JPEG-compressed inside the PDF; everything else is stored losslessly (over 100 = lossless).
+        var metadata = new SKDocumentPdfMetadata { RasterDpi = 300, EncodingQuality = ext == "jpg" ? 92 : 101, Creation = DateTime.Now };
+
+        using var fs = File.Create(dest);
+        using var pdf = SKDocument.CreatePdf(fs, metadata) ?? throw new InvalidOperationException("Creating the PDF failed.");
+        int pages = ext == "tiff" ? ReadWic(src, d => d.Frames.Count) : 1;
+        for (int i = 0; i < pages; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            using var image = ext == "tiff" ? DecodeWithWic(src, i) : Decode(src);
+            AddPage(pdf, image);
+        }
+        pdf.Close();
+    }
+
+    private static void AddPage(SKDocument pdf, SKBitmap bmp)
+    {
+        const float a4Long = 842f;
+        float scale = Math.Min(72f / 96f, a4Long / Math.Max(bmp.Width, bmp.Height));
+        float w = Math.Max(1, bmp.Width * scale), h = Math.Max(1, bmp.Height * scale);
+        bmp.SetImmutable();
+        using var image = SKImage.FromBitmap(bmp);
+        using var canvas = pdf.BeginPage(w, h);
+        canvas.DrawImage(image, new SKRect(0, 0, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        pdf.EndPage();
+    }
+
     // ---------------- decoding ----------------
 
+    private static T ReadWic<T>(string src, Func<BitmapDecoder, T> read)
+    {
+        try
+        {
+            using var fs = File.OpenRead(src);
+            return read(BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile,
+                                             BitmapCacheOption.OnLoad));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or COMException)
+        {
+            throw new InvalidDataException("This image couldn't be read. It may be damaged or use an unsupported codec.", ex);
+        }
+    }
+
     /// <summary>Decodes to straight-alpha BGRA, applying the EXIF rotation.</summary>
-    private static SKBitmap Decode(string src)
+    internal static SKBitmap Decode(string src)
     {
         using (var codec = SKCodec.Create(src))
         {
             if (codec != null)
             {
-                var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+                var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul,
+                                           SKColorSpace.CreateSrgb()); // converts wide-gamut photos instead of washing them out
                 var bmp = new SKBitmap(info);
                 var result = codec.GetPixels(info, bmp.GetPixels());
                 if (result is SKCodecResult.Success or SKCodecResult.IncompleteInput)
@@ -61,20 +123,9 @@ public static class ImageConverter
         return DecodeWithWic(src);
     }
 
-    private static SKBitmap DecodeWithWic(string src)
+    private static SKBitmap DecodeWithWic(string src, int index = 0)
     {
-        BitmapSource frame;
-        try
-        {
-            using var fs = File.OpenRead(src);
-            var decoder = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile,
-                                               BitmapCacheOption.OnLoad);
-            frame = new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Bgra32, null, 0);
-        }
-        catch (Exception ex) when (ex is NotSupportedException or FileFormatException or COMException)
-        {
-            throw new InvalidDataException("This image couldn't be read. It may be damaged or use an unsupported codec.", ex);
-        }
+        BitmapSource frame = ReadWic(src, d => new FormatConvertedBitmap(d.Frames[index], PixelFormats.Bgra32, null, 0));
 
         int w = frame.PixelWidth, h = frame.PixelHeight;
         var bmp = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Unpremul));
@@ -82,7 +133,7 @@ public static class ImageConverter
         return bmp;
     }
 
-    private static uint[] ReadPixels(SKBitmap bmp)
+    internal static uint[] ReadPixels(SKBitmap bmp)
     {
         var px = new uint[bmp.Width * bmp.Height];
         if (bmp.RowBytes == bmp.Width * 4)
@@ -160,7 +211,7 @@ public static class ImageConverter
     }
 
     /// <summary>JPG and BMP have no transparency: blend onto white instead of turning transparent areas black.</summary>
-    private static void FlattenOnWhite(SKBitmap bmp)
+    internal static void FlattenOnWhite(SKBitmap bmp)
     {
         uint[] px = ReadPixels(bmp);
         bool changed = false;

@@ -118,8 +118,8 @@ public partial class RadialMenuWindow : Window
 
             var label = new TextBlock
             {
-                Text = opt.TargetExt.ToUpperInvariant(),
-                FontSize = opt.TargetExt.Length > 3 ? 12 : 13.5,
+                Text = opt.IsCompress ? "Compress" : opt.TargetExt.ToUpperInvariant(),
+                FontSize = opt.IsCompress ? 10 : opt.TargetExt.Length > 3 ? 12 : 13.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = (Brush)Resources["TextBrush"],
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -248,9 +248,9 @@ public partial class RadialMenuWindow : Window
             new DoubleAnimation(current, current + delta, TimeSpan.FromMilliseconds(140)) { EasingFunction = EaseOut });
         Wedge.BeginAnimation(OpacityProperty, Anim(1, 120));
 
-        CenterTitle.Text = "→ " + it.Option.TargetExt.ToUpperInvariant();
+        CenterTitle.Text = it.Option.IsCompress ? "Smaller" : "→ " + it.Option.TargetExt.ToUpperInvariant();
         CenterTitle.Foreground = new SolidColorBrush(cat);
-        CenterSub.Text = it.Option.IsAvailable ? "Convert" : "Needs " + Tools.DisplayName(it.Option.RequiredTool);
+        CenterSub.Text = it.Option.IsAvailable ? (it.Option.IsCompress ? "Same format" : "Convert") : "Needs " + Tools.DisplayName(it.Option.RequiredTool);
     }
 
     private void StyleItem(ItemVisual it, bool on)

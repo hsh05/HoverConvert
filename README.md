@@ -26,6 +26,9 @@
 | From | To | Needs |
 |---|---|---|
 | PNG, JPG, WebP, GIF, BMP, TIFF | PNG, JPG, WebP, GIF, BMP, TIFF, ICO | nothing (built in) |
+| PNG, JPG, WebP, GIF, BMP, TIFF | PDF (multi-page TIFFs keep their pages) | nothing (built in) |
+| PDF | JPG (several pages go into a folder) | nothing (built in) |
+| PDF, PNG, JPG, WebP, GIF, BMP, TIFF | **Compress**: smaller file, same format | nothing (built in) |
 | PDF | TXT, Markdown, DOCX (text only) | nothing (built in) |
 | PDF | DOCX (keeps layout) | LibreOffice, used when installed |
 | DOC, DOCX, ODT, RTF, TXT, PPT(X), XLS(X), ODP, ODS | PDF | LibreOffice |
@@ -36,6 +39,10 @@
 | DOCX, ODT, EPUB, Markdown | HTML | Pandoc |
 | MP3, WAV, FLAC, M4A, OGG, … | MP3, M4A, FLAC, WAV, OGG | FFmpeg |
 | MP4, MKV, MOV, WebM, AVI, … | MP4, MKV, WebM, MP3 (audio), GIF | FFmpeg |
+
+**Compress** saves a copy named `name (compressed).ext`, or nothing if that wouldn't be smaller. Image dimensions stay the same.
+JPG, WebP, BMP, GIF and opaque PNG lose some quality or colors, and photo metadata such as date and location is dropped. TIFF and transparent PNG are lossless.
+In PDFs, only the pictures are re-encoded (and scaled down if larger than 2000 px). Text stays text. Animated images and signed or password-protected PDFs are refused.
 
 Options that need a missing tool still show in the menu, greyed out and labelled *Needs …*. Clicking one offers to copy or run the install command. Tools are found on `PATH`, in their standard install folders, and in winget/scoop/choco shims. A tool you install while HoverConvert is running is picked up without a restart.
 
@@ -53,7 +60,7 @@ winget install Gyan.FFmpeg
 2. Run it. An icon appears in the tray and a short welcome tip is shown.
 3. Optionally, turn on **Start with Windows** from the tray menu.
 
-Requires Windows 10 or 11 (x64).
+Requires Windows 10 (version 1809 or later) or 11 (x64).
 
 ## Build from source
 
@@ -102,7 +109,8 @@ Files are converted on your PC. HoverConvert has no telemetry, never uploads you
 
 [MIT](LICENSE). Third-party components:
 [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT),
-[PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).
+[PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0),
+[PDFsharp](https://github.com/empira/PDFsharp) 6.2.4 (MIT) and the Windows SDK for .NET.
 The release exe also includes the .NET and Windows Desktop runtimes. All license texts are in
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also built into the app (tray → *Licenses*).
 LibreOffice, Pandoc and FFmpeg are not bundled. They run as separate programs, if you install them.

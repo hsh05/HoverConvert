@@ -43,6 +43,30 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Pdf_and_images_convert_both_ways_and_compress_without_tools()
+    {
+        foreach (var t in new[] { "png", "jpg", "webp", "gif", "bmp", "tiff" })
+        {
+            Assert.Contains(ConversionCatalog.GetOptions("a." + t), o => o.TargetExt == "pdf" && o.RequiredTool == Tool.None);
+            Assert.Contains(ConversionCatalog.GetOptions("a." + t), o => o.IsCompress);
+        }
+        Assert.Contains(ConversionCatalog.GetOptions("a.pdf"), o => o.IsCompress);
+        Assert.DoesNotContain(ConversionCatalog.GetOptions("a.docx"), o => o.IsCompress);
+        // JPG is the only image format offered for PDFs.
+        Assert.Equal(new[] { "jpg" }, ConversionCatalog.GetOptions("a.pdf").Where(o => o.Category == Category.Image).Select(o => o.TargetExt));
+        foreach (var ext in new[] { "pdf", "png", "jpg", "jpeg", "tif", "tiff", "md", "docx", "mkv", "txt", "html" })
+            Assert.True(ConversionCatalog.GetOptions("a." + ext).Count <= 9, "The menu has number keys for nine options: " + ext);
+    }
+
+    [Fact]
+    public void Mixed_selection_uses_each_files_own_converter()
+    {
+        var match = ConversionCatalog.Match(["a.png", "b.docx", "c.mp3"], "pdf");
+        Assert.Equal(new[] { ("a.png", Tool.None), ("b.docx", Tool.LibreOffice) }, match.Select(m => (m.File, m.Option.RequiredTool)));
+        Assert.Equal(2, ConversionCatalog.Match(["a.pdf", "b.jpeg", "c.docx"], ConversionOption.Compress).Count);
+    }
+
+    [Fact]
     public void Video_offers_containers_audio_and_gif()
     {
         var t = Targets("clip.mkv");
