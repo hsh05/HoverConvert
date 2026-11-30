@@ -1,7 +1,5 @@
 using System.IO;
-using System.IO.Compression;
 using System.Text;
-using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
@@ -70,29 +68,14 @@ public static class Converter
                 return null;
 
             case "pdf":
-                await LibreOffice(src, dest, "pdf", fromPdf: false, ct);
+                await LibreOffice(src, dest, "pdf", ct);
                 return null;
 
             case "docx" when srcExt == "pdf":
-                if (Tools.Find(Tool.LibreOffice) == null)
-                {
-                    PdfToDocxTextOnly(src, dest);
-                    return "Text only: install LibreOffice to keep the layout and images.";
-                }
-                try
-                {
-                    await LibreOffice(src, dest, "docx", fromPdf: true, ct);
-                    return null;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    Log.Error("LibreOffice PDF import failed, using text-only fallback", ex);
-                    PdfToDocxTextOnly(src, dest);
-                    return "LibreOffice couldn't import this PDF, so a text-only Word file was created.";
-                }
+                return await Task.Run(() => PdfToWord.ConvertAsync(src, dest, ct), ct);
 
             case "docx" when opt.RequiredTool == Tool.LibreOffice:
-                await LibreOffice(src, dest, "docx", fromPdf: false, ct);
+                await LibreOffice(src, dest, "docx", ct);
                 return null;
 
             case "md" or "txt" when srcExt == "pdf":
@@ -204,7 +187,7 @@ public static class Converter
 
     // ---------------- LibreOffice ----------------
 
-    private static async Task LibreOffice(string src, string dest, string target, bool fromPdf, CancellationToken ct)
+    private static async Task LibreOffice(string src, string dest, string target, CancellationToken ct)
     {
         string exe = Tools.Find(Tool.LibreOffice) ?? throw new ToolMissingException(Tool.LibreOffice);
 
@@ -228,7 +211,6 @@ public static class Converter
                 "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo",
                 "-env:UserInstallation=" + new Uri(profile).AbsoluteUri
             };
-            if (fromPdf) args.Add("--infilter=writer_pdf_import");
             args.AddRange(new[] { "--convert-to", target == "docx" ? "docx:MS Word 2007 XML" : target, input, "--outdir", outDir });
 
             await ProcessRunner.RunAsync(exe, args, TimeSpan.FromMinutes(5), ct);
@@ -268,53 +250,6 @@ public static class Converter
         if (!any) throw new InvalidOperationException("This PDF has no text layer (it is probably scanned), so there is nothing to extract.");
         File.WriteAllText(dest, sb.ToString(), new UTF8Encoding(false));
     }
-
-    private static void PdfToDocxTextOnly(string src, string dest)
-    {
-        var body = new StringBuilder();
-        bool any = false;
-        int n = 0;
-        foreach (string text in PdfPages(src))
-        {
-            if (n++ > 0) body.Append("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");
-            foreach (var line in text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
-            {
-                if (!string.IsNullOrWhiteSpace(line)) any = true;
-                body.Append("<w:p><w:r><w:t xml:space=\"preserve\">").Append(XmlEscape(line)).Append("</w:t></w:r></w:p>");
-            }
-        }
-        if (!any) throw new InvalidOperationException("This PDF has no text layer (it is probably scanned), so there is nothing to extract.");
-
-        const string header = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
-        string contentTypes = header +
-            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
-            "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
-            "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
-            "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>" +
-            "</Types>";
-        string rels = header +
-            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
-            "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>" +
-            "</Relationships>";
-        string document = header +
-            "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
-            body + "<w:sectPr/></w:body></w:document>";
-
-        using var fs = new FileStream(dest, FileMode.Create);
-        using var zip = new ZipArchive(fs, ZipArchiveMode.Create);
-        AddZipText(zip, "[Content_Types].xml", contentTypes);
-        AddZipText(zip, "_rels/.rels", rels);
-        AddZipText(zip, "word/document.xml", document);
-    }
-
-    private static void AddZipText(ZipArchive zip, string name, string content)
-    {
-        using var w = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
-        w.Write(content);
-    }
-
-    private static string XmlEscape(string s) =>
-        System.Security.SecurityElement.Escape(Regex.Replace(s, "[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", "")) ?? "";
 }
 
 /// <summary>Thrown when a conversion needs a program that is not installed.</summary>

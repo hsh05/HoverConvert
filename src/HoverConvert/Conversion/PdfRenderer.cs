@@ -62,7 +62,24 @@ public static class PdfRenderer
         }
     }
 
-    private static async Task RenderPage(PdfDocument pdf, uint index, string dest, string ext, CancellationToken ct)
+    /// <summary>A PDF in memory whose pages can be rendered to PNG one by one.</summary>
+    internal sealed class Session(IRandomAccessStream stream, PdfDocument pdf) : IDisposable
+    {
+        public Task<byte[]> RenderAsync(uint page, CancellationToken ct) => RenderPng(pdf, page, ct);
+        public void Dispose() => stream.Dispose();
+    }
+
+    internal static async Task<Session> OpenAsync(byte[] data, CancellationToken ct)
+    {
+        var stream = new MemoryStream(data).AsRandomAccessStream();
+        try { return new Session(stream, await Load(stream, ct)); }
+        catch { stream.Dispose(); throw; }
+    }
+
+    private static async Task RenderPage(PdfDocument pdf, uint index, string dest, string ext, CancellationToken ct) =>
+        ImageConverter.Convert(await RenderPng(pdf, index, ct), dest, ext);
+
+    private static async Task<byte[]> RenderPng(PdfDocument pdf, uint index, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         using var page = pdf.GetPage(index);
@@ -79,7 +96,7 @@ public static class PdfRenderer
         output.Seek(0);
         using var png = new MemoryStream();
         await output.AsStreamForRead().CopyToAsync(png, ct);
-        ImageConverter.Convert(png.ToArray(), dest, ext);
+        return png.ToArray();
     }
 
     private static string CreateFolder(string parent, string name)

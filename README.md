@@ -29,8 +29,8 @@
 | PNG, JPG, WebP, GIF, BMP, TIFF | PDF (multi-page TIFFs keep their pages) | nothing (built in) |
 | PDF | JPG (several pages go into a folder) | nothing (built in) |
 | PDF, PNG, JPG, WebP, GIF, BMP, TIFF | **Compress**: smaller file, same format | nothing (built in) |
-| PDF | TXT, Markdown, DOCX (text only) | nothing (built in) |
-| PDF | DOCX (keeps layout) | LibreOffice, used when installed |
+| PDF | TXT, Markdown | nothing (built in) |
+| PDF | DOCX (editable, keeps the layout) | nothing (built in) |
 | DOC, DOCX, ODT, RTF, TXT, PPT(X), XLS(X), ODP, ODS | PDF | LibreOffice |
 | DOC, RTF, ODT, TXT | DOCX | LibreOffice |
 | Markdown, HTML, EPUB | DOCX | Pandoc |
@@ -43,6 +43,8 @@
 **Compress** saves a copy named `name (compressed).ext`, or nothing if that wouldn't be smaller. Image dimensions stay the same.
 JPG, WebP, BMP, GIF and opaque PNG lose some quality or colors, and photo metadata such as date and location is dropped. TIFF and transparent PNG are lossless.
 In PDFs, only the pictures are re-encoded (and scaled down if larger than 2000 px). Text stays text. Animated images and signed or password-protected PDFs are refused.
+
+PDF to Word rebuilds ordinary paragraphs, tables and columns; nothing becomes a text box. Scanned pages have no text to rebuild, so they're added as pictures (there is no OCR). Charts are kept as pictures too. A font that isn't installed is replaced by a similar one, which can shift a few lines.
 
 Options that need a missing tool still show in the menu, greyed out and labelled *Needs …*. Clicking one offers to copy or run the install command. Tools are found on `PATH`, in their standard install folders, and in winget/scoop/choco shims. A tool you install while HoverConvert is running is picked up without a restart.
 

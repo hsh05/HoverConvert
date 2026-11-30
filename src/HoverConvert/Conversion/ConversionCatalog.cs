@@ -54,7 +54,7 @@ public static class ConversionCatalog
         // ----- documents -----
         if (OfficeToPdf.Contains(raw)) Add("pdf", Tool.LibreOffice, Category.Document);
 
-        if (raw == "pdf") Add("docx", Tool.None, Category.Document);           // LibreOffice if present, built-in text fallback otherwise
+        if (raw == "pdf") Add("docx", Tool.None, Category.Document);
         else if (OfficeToDocx.Contains(raw)) Add("docx", Tool.LibreOffice, Category.Document);
         else if (raw == "md" || raw == "html" || raw == "htm" || raw == "epub") Add("docx", Tool.Pandoc, Category.Document);
 
