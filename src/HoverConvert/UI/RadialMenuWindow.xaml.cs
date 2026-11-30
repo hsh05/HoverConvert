@@ -30,6 +30,7 @@ public partial class RadialMenuWindow : Window
     private int _highlighted = -1;
     private bool _closing;
     private int _anchorX, _anchorY;
+    private IntPtr _previousWindow;
 
     /// <summary>Raised when the user picks an option (the menu closes itself).</summary>
     public event Action<HoverTarget, ConversionOption>? OptionChosen;
@@ -62,6 +63,7 @@ public partial class RadialMenuWindow : Window
         _anchorX = x; _anchorY = y;
         new WindowInteropHelper(this).EnsureHandle();
         Reposition();
+        _previousWindow = Native.GetForegroundWindow();
         Show();
         Reposition(); // the first Show can trigger a DPI change when the monitor differs
         try { Native.ForceForeground(new WindowInteropHelper(this).Handle); } catch { }
@@ -193,6 +195,7 @@ public partial class RadialMenuWindow : Window
     {
         if (_closing) return;
         _closing = true;
+        GiveFocusBack();
         var fade = Anim(0, 110);
         fade.Completed += (_, _) => { try { Close(); } catch (InvalidOperationException) { } };
         RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, Anim(0.92, 110));
@@ -203,7 +206,19 @@ public partial class RadialMenuWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         _closing = true;
+        GiveFocusBack();
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// If a window closes while it has the focus, Windows picks the next one itself, and that can be another app
+    /// that covers Explorer. Does nothing if the user has already switched to a different window.
+    /// </summary>
+    private void GiveFocusBack()
+    {
+        IntPtr own = new WindowInteropHelper(this).Handle, previous = _previousWindow;
+        if (own == IntPtr.Zero || previous == IntPtr.Zero || previous == own || Native.GetForegroundWindow() != own) return;
+        if (Native.IsWindowVisible(previous) && !Native.IsIconic(previous)) Native.SetForegroundWindow(previous);
     }
 
     // ------------------------------------------------------------------ selection
