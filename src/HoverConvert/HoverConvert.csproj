@@ -33,6 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <!-- Exact version on purpose: 6.2.4 is the last MIT release, 6.5 and later are AGPL. Don't update. -->
     <PackageReference Include="PDFsharp" Version="[6.2.4]" />

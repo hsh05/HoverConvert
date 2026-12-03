@@ -31,6 +31,7 @@
 | PDF, PNG, JPG, WebP, GIF, BMP, TIFF | **Compress**: smaller file, same format | nothing (built in) |
 | PDF | TXT, Markdown | nothing (built in) |
 | PDF | DOCX (editable, keeps the layout) | nothing (built in) |
+| Markdown | PDF | Microsoft Edge (part of Windows) |
 | DOC, DOCX, ODT, RTF, TXT, PPT(X), XLS(X), ODP, ODS | PDF | LibreOffice |
 | DOC, RTF, ODT, TXT | DOCX | LibreOffice |
 | Markdown, HTML, EPUB | DOCX | Pandoc |

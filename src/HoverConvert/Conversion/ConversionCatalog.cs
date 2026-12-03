@@ -53,6 +53,7 @@ public static class ConversionCatalog
 
         // ----- documents -----
         if (OfficeToPdf.Contains(raw)) Add("pdf", Tool.LibreOffice, Category.Document);
+        if (raw is "md" or "markdown") Add("pdf", Tool.Edge, Category.Document);
 
         if (raw == "pdf") Add("docx", Tool.None, Category.Document);
         else if (OfficeToDocx.Contains(raw)) Add("docx", Tool.LibreOffice, Category.Document);

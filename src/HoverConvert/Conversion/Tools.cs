@@ -4,7 +4,7 @@ using Microsoft.Win32;
 namespace HoverConvert.Conversion;
 
 /// <summary>External programs some conversions need. <see cref="Tool.None"/> means built in.</summary>
-public enum Tool { None, LibreOffice, Pandoc, Ffmpeg }
+public enum Tool { None, LibreOffice, Pandoc, Ffmpeg, Edge }
 
 public static class Tools
 {
@@ -17,6 +17,7 @@ public static class Tools
         Tool.LibreOffice => "LibreOffice",
         Tool.Pandoc => "Pandoc",
         Tool.Ffmpeg => "FFmpeg",
+        Tool.Edge => "Microsoft Edge",
         _ => ""
     };
 
@@ -25,6 +26,7 @@ public static class Tools
         Tool.LibreOffice => "winget install -e --id TheDocumentFoundation.LibreOffice",
         Tool.Pandoc => "winget install -e --id JohnMacFarlane.Pandoc",
         Tool.Ffmpeg => "winget install -e --id Gyan.FFmpeg",
+        Tool.Edge => "winget install -e --id Microsoft.Edge",
         _ => ""
     };
 
@@ -52,6 +54,11 @@ public static class Tools
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pandoc", "pandoc.exe"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Pandoc", "pandoc.exe")),
             Tool.Ffmpeg => Search("ffmpeg"),
+            // Part of Windows 10 and 11, but not on the command path.
+            Tool.Edge => Search("msedge",
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft", "Edge", "Application", "msedge.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Edge", "Application", "msedge.exe")),
             _ => null
         };
 

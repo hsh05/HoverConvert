@@ -63,6 +63,10 @@ public static class Converter
 
         switch (t)
         {
+            case "pdf" when opt.RequiredTool == Tool.Edge:
+                await MarkdownToPdf.ConvertAsync(src, dest, ct);
+                return null;
+
             case "pdf" when opt.RequiredTool == Tool.None:
                 await Task.Run(() => ImageConverter.ToPdf(src, dest, ct), ct);
                 return null;
