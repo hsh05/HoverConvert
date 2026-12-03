@@ -15,7 +15,7 @@
 
     <AssemblyName>HoverConvert</AssemblyName>
     <RootNamespace>HoverConvert</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <Product>HoverConvert</Product>
     <Description>Convert files straight from File Explorer with a Ctrl + hover radial menu.</Description>
     <Copyright>Copyright (c) 2026 HoverConvert contributors</Copyright>
