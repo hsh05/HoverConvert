@@ -65,6 +65,12 @@ winget install Gyan.FFmpeg
 
 Requires Windows 10 (version 1809 or later) or 11 (x64).
 
+## Use it inside Covebar
+
+[Covebar](https://github.com/hsh05/Covebar) can run HoverConvert as one of its features: turn it on in Covebar's *Settings › Add-ons*. Covebar downloads the release exe and starts it with `--hosted`. In that mode there is no tray icon, and HoverConvert stops when Covebar turns it off or closes, after finishing any running conversion. If the standalone app is already running, that copy keeps working and the hosted one doesn't start.
+
+The host keeps the process's standard input open and can send `howto`, `tools` or `licenses`, one per line. Closing the pipe stops HoverConvert. Exit code 3 means another copy was already running.
+
 ## Build from source
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
@@ -86,6 +92,7 @@ dotnet publish src/HoverConvert -c Release -r win-x64 --self-contained -p:Publis
 ```
 src/HoverConvert/
   App.xaml(.cs)          startup, single instance, gesture → menu → job
+  HostLink.cs            connection to an app that runs HoverConvert as a feature
   InputHook.cs           low-level keyboard/mouse hooks on their own thread
   ExplorerHelper.cs      finds the file (and selection) under the cursor
   StaWorker.cs           STA thread for UI Automation / Shell COM calls

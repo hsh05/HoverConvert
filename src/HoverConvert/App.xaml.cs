@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Windows;
 using System.Windows.Threading;
 using HoverConvert.Conversion;
 using HoverConvert.UI;
@@ -16,16 +17,25 @@ public partial class App : Application
     private TrayIcon? _tray;
     private RadialMenuWindow? _menu;
     private bool _lookupInFlight;
+    private bool _hosted;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        _hosted = HostLink.IsRequested(e.Args);
 
         // Second launch: poke the running instance (it shows a hint) and quit.
         _singleInstance = new Mutex(true, @"Local\" + InstanceName, out bool isFirst);
         _activateSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + InstanceName + "-activate");
         if (!isFirst)
         {
+            if (_hosted)
+            {
+                // The host shows this in its own settings, so no hint is needed.
+                Shutdown(HostLink.AlreadyRunningExitCode);
+                return;
+            }
             _activateSignal.Set();
             Shutdown();
             return;
@@ -39,11 +49,12 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("Unobserved task exception", ev.Exception); ev.SetObserved(); };
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("Fatal exception", ev.ExceptionObject as Exception);
 
-        Log.Info($"HoverConvert {AppInfo.Version} starting.");
-        Settings.RefreshStartupPath();
+        Log.Info($"HoverConvert {AppInfo.Version} starting{(_hosted ? " (hosted)" : "")}.");
+        // Hosted, the start-up entry (if any) belongs to a standalone copy: leave it alone.
+        if (!_hosted) Settings.RefreshStartupPath();
 
         _explorerWorker = new StaWorker("HoverConvert Explorer lookups");
-        _tray = new TrayIcon(paused => { if (_hook != null) _hook.Enabled = !paused; }, () => Shutdown());
+        if (!_hosted) _tray = new TrayIcon(paused => { if (_hook != null) _hook.Enabled = !paused; }, () => Shutdown());
 
         _hook = new InputHook(Dispatcher);
         _hook.GestureDetected += OnGesture;
@@ -54,6 +65,14 @@ public partial class App : Application
         WatchForSecondInstance();
         Prewarm();
 
+        if (_hosted)
+        {
+            new HostLink(new StreamReader(Console.OpenStandardInput()),
+                command => Dispatcher.BeginInvoke(() => RunHostCommand(command)),
+                () => Dispatcher.BeginInvoke(StopHosted)).Start();
+            return; // the host introduces the feature itself
+        }
+
         var settings = Settings.Load();
         if (!settings.WelcomeShown)
         {
@@ -61,6 +80,36 @@ public partial class App : Application
             settings.Save();
             Dispatcher.BeginInvoke(ShowWelcome, DispatcherPriority.ApplicationIdle);
         }
+    }
+
+    private static void RunHostCommand(string command)
+    {
+        switch (command)
+        {
+            case "howto": ShowHowTo(); break;
+            case "tools": TrayIcon.ShowToolStatus(); break;
+            case "licenses": Licenses.Show(); break;
+            default: Log.Info($"Unknown host command '{command}'."); break;
+        }
+    }
+
+    /// <summary>The host turned HoverConvert off or is gone. Stop reacting now, but let running conversions finish.</summary>
+    private async void StopHosted()
+    {
+        Log.Info("The host closed the connection.");
+        _hook?.Dispose();
+        _hook = null;
+        _menu?.CloseAnimated();
+        // Free the name, so HoverConvert can be started again while a long conversion finishes here.
+        _singleInstance?.Dispose();
+        _singleInstance = null;
+
+        if (JobRunner.IsBusy)
+        {
+            await JobRunner.WhenIdle();
+            await Task.Delay(TimeSpan.FromSeconds(6)); // leave the result on screen for a moment
+        }
+        Shutdown();
     }
 
     private async void OnGesture(int x, int y)
@@ -129,7 +178,9 @@ public partial class App : Application
         {
             while (signal.WaitOne())
                 Dispatcher.BeginInvoke(() => Toasts.Info("HoverConvert is already running",
-                    "Hold Ctrl and move the mouse over a file in File Explorer. Use the tray icon for options."));
+                    "Hold Ctrl and move the mouse over a file in File Explorer. " +
+                    (_hosted ? "It was started by another app; its options are in that app's settings."
+                             : "Use the tray icon for options.")));
         }) { IsBackground = true, Name = "HoverConvert instance watcher" }.Start();
     }
 
