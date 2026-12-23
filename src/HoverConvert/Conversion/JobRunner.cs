@@ -8,7 +8,30 @@ namespace HoverConvert.Conversion;
 /// <summary>Runs a conversion for one or more files and reports progress in a toast.</summary>
 public static class JobRunner
 {
+    // Both only touched on the UI thread.
+    private static int _running;
+    private static TaskCompletionSource? _idle;
+
+    public static bool IsBusy => _running > 0;
+
+    /// <summary>Completes once no conversion is running.</summary>
+    public static Task WhenIdle() => IsBusy ? (_idle ??= new TaskCompletionSource()).Task : Task.CompletedTask;
+
     public static async void Start(IReadOnlyList<string> files, ConversionOption option)
+    {
+        _running++;
+        try { await RunAsync(files, option); }
+        finally
+        {
+            if (--_running == 0)
+            {
+                _idle?.SetResult();
+                _idle = null;
+            }
+        }
+    }
+
+    private static async Task RunAsync(IReadOnlyList<string> files, ConversionOption option)
     {
         string target = option.TargetExt.ToUpperInvariant();
 
