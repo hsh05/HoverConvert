@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+$quick = $true
 $out = Join-Path $PWD 'out'; New-Item -ItemType Directory -Force $out | Out-Null
 $app = Join-Path $PWD 'app\HoverConvert.exe'
 $ff = (Get-Command ffmpeg).Source
@@ -80,6 +81,7 @@ function Run($theme) {
   $p = Pos 'Mountains.png'
   Rec "single-$theme"; Menu $p; Aim $p 3 8 500; Aim $p 1 8 600; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 4; Mark 'end'; Stop-Rec; Start-Sleep 5
+  if ($quick) { return }
   $p = Pos 'Report.pdf'
   Rec "pdf-$theme"; Menu $p; Aim $p 4 5 400; Aim $p 0 5 500; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 5; Mark 'end'; Stop-Rec; Start-Sleep 5
@@ -95,7 +97,7 @@ function Run($theme) {
   Get-ChildItem C:\Demo | Select-Object Name, Length | Format-Table | Out-String
 }
 try {
-  foreach ($t in 'light','dark') {
+  foreach ($t in $(if ($quick) {'light'} else {'light','dark'})) {
     Theme ([int]($t -eq 'light'))
     Get-ChildItem C:\Demo | Where-Object { $_.Name -notin 'Mountains.png','Forest.png','Desert.png','Lake.png','Report.pdf','Packing list.docx','Notes.md' } | Remove-Item -Recurse
     $proc = Start-Process $app -PassThru; Start-Sleep 8
