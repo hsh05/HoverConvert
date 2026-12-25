@@ -1,0 +1,27 @@
+name: Demo capture (temporary)
+on:
+  push:
+    branches: [claude/pensive-hamilton-53avio]
+    paths: ['tools/demo/**', '.github/workflows/demo-capture.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get app and tools
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download v1.4.0 -p HoverConvert.exe -D app
+          choco install ffmpeg -y --no-progress | Select-Object -Last 3
+          pip install pillow numpy reportlab python-docx
+          python tools/demo/samples.py C:\Demo
+      - name: Record
+        shell: powershell
+        run: ./tools/demo/capture.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: demo, path: out }
