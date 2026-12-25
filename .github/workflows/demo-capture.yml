@@ -17,7 +17,6 @@ jobs:
         run: |
           gh release download v1.4.0 -p HoverConvert.exe -D app
           choco install ffmpeg -y --no-progress | Select-Object -Last 3
-          dotnet tool install -g dotnet-stack
           pip install pillow numpy reportlab python-docx
           python tools/demo/samples.py C:\Demo
       - name: Record

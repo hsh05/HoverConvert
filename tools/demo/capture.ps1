@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$quick = $true
+$quick = $false
 $out = Join-Path $PWD 'out'; New-Item -ItemType Directory -Force $out | Out-Null
 $app = Join-Path $PWD 'app\HoverConvert.exe'
 $ff = (Get-Command ffmpeg).Source
@@ -22,6 +22,8 @@ public static class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool EnumDisplaySettings(string d, int m, ref DEVMODE v);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int ChangeDisplaySettings(ref DEVMODE v, int f);
   public static int Res(int w, int h) { var v = new DEVMODE(); v.size=(short)Marshal.SizeOf(typeof(DEVMODE)); EnumDisplaySettings(null,-1,ref v); v.w=w; v.h=h; v.fields=0x180000; return ChangeDisplaySettings(ref v, 0); }
+  [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")] static extern bool SPI(uint a, uint b, IntPtr c, uint d);
+  public static bool Unlock() { return SPI(0x2001,0,IntPtr.Zero,2); }
   public static void Desk(int bgr) { SystemParametersInfo(20,0,"",3); SetSysColors(1,new[]{1},new[]{bgr}); }
   static double cx=100, cy=100;
   static void At(double x, double y) { cx=x; cy=y; int w=GetSystemMetrics(0), h=GetSystemMetrics(1);
@@ -47,7 +49,7 @@ public static class W {
 }
 '@
 [void][W]::SetProcessDPIAware()
-"Resolution change: $([W]::Res(1280,800))"
+"Resolution change: $([W]::Res(1280,720))"
 Start-Sleep 2
 $sw = [W]::GetSystemMetrics(0); $sh = [W]::GetSystemMetrics(1); "Screen: $sw x $sh"
 [W]::Desk(0x6B4A2F)
@@ -69,7 +71,7 @@ function OpenDemo {
   Start-Process explorer 'C:\Demo'
   for ($i = 0; $i -lt 30; $i++) { Start-Sleep 1; $w = @($shell.Windows()) | Where-Object { $_.LocationURL -like '*Demo*' } | Select-Object -First 1; if ($w) { break } }
   $script:win = $w; $h = [IntPtr]$w.HWND
-  [void][W]::ShowWindow($h, 9); [void][W]::MoveWindow($h, 40, 24, $sw - 80, $sh - 110, $true); [void][W]::SetForegroundWindow($h)
+  [void][W]::ShowWindow($h, 3); [void][W]::SetForegroundWindow($h)
   $w.Document.CurrentViewMode = 1; $w.Document.IconSize = 128
   Start-Sleep 5
 }
@@ -86,32 +88,28 @@ function Rec($name) {
 }
 function Mark($m) { "$nm $([math]::Round(((Get-Date)-$t0).TotalSeconds,2)) $m" | Tee-Object "$out\marks.txt" -Append }
 function Stop-Rec { $rec.StandardInput.Write('q'); [void]$rec.WaitForExit(15000) }
+function Focus { [W]::Move($sw*0.6, $sh*0.72, 200); [W]::Click(); "unlock: $([W]::Unlock())"; Start-Sleep -m 500 }
 function Menu($p) { [W]::Move($p[0]-14, $p[1]+34, 900); Start-Sleep -m 400; Mark 'ctrl-down'; [W]::Ctrl($true); Start-Sleep -m 250; [W]::Move($p[0], $p[1]+6, 350); Start-Sleep -m 900
-  if ($quick) { "probe: $([W]::Seen) moves $([W]::Moves)"; "timeout: $((Get-ItemProperty 'HKCU:\Control Panel\Desktop').LowLevelHooksTimeout)"
-    & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $proc.Id | Out-File "$out\stack.txt" -Encoding utf8
-    "keys/window: $([W]::Diag([int]$p[0], [int]$p[1]+6))"
-    $e = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point $p[0], ($p[1]+6))); $wk = [Windows.Automation.TreeWalker]::ControlViewWalker
-    for ($i=0; $e -and $i -lt 12; $i++) { "  $($e.Current.ControlType.ProgrammaticName) '$($e.Current.Name)' $($e.Current.ClassName) $($e.Current.BoundingRectangle)"; $e = $wk.GetParent($e) } }
   [W]::Ctrl($false); Mark 'ctrl-up' }
 function Aim($p, $i, $n, $ms) { $a = (-90 + $i*360/$n)*[math]::PI/180; [W]::Move($p[0]+100*[math]::Cos($a), $p[1]+100*[math]::Sin($a), $ms); Start-Sleep -m 700; Mark "aim $i/$n" }
 
 function Run($theme) {
-  OpenDemo; [W]::Move($sw*0.75, $sh*0.75, 200)
+  OpenDemo; Focus
   $p = Pos 'Mountains.png'
-  if ($quick) { [W]::Probe(); Start-Sleep 1 }
   Rec "single-$theme"; Menu $p; Aim $p 3 8 500; Aim $p 1 8 600; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 4; Mark 'end'; Stop-Rec; Start-Sleep 5
   if ($quick) { Start-Process $app; Start-Sleep 3; Rec 'second'; Start-Sleep 1; Stop-Rec; return }
-  $p = Pos 'Report.pdf'
+  Focus; $p = Pos 'Report.pdf'
   Rec "pdf-$theme"; Menu $p; Aim $p 4 5 400; Aim $p 0 5 500; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 5; Mark 'end'; Stop-Rec; Start-Sleep 5
+  Focus
   foreach ($f in 'Desert.png','Forest.png','Lake.png','Mountains.png') {
     $flag = if ($f -eq 'Desert.png') { 5 } else { 1 }
     $win.Document.SelectItem($win.Document.Folder.ParseName($f), $flag) }
   Start-Sleep 1; $p = Pos 'Forest.png'
   Rec "batch-$theme"; Menu $p; Aim $p 2 8 500; [W]::Click(); Mark 'click'
   Start-Sleep -m 300; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 5; Mark 'end'; Stop-Rec; Start-Sleep 5
-  $p = Pos 'Packing list.docx'
+  Focus; $p = Pos 'Packing list.docx'
   Rec "tool-$theme"; Menu $p; Aim $p 0 4 500; [W]::Click(); Mark 'click'
   Start-Sleep -m 300; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 3; Mark 'end'; Stop-Rec
   Get-ChildItem C:\Demo | Select-Object Name, Length | Format-Table | Out-String
