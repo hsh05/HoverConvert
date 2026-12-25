@@ -36,6 +36,13 @@ public static class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder b, int n);
   public static string Diag(int x, int y) { var r=""; for (int i=1;i<255;i++) if ((GetAsyncKeyState(i)&0x8000)!=0) r+=i.ToString("X2")+" ";
     var h=WindowFromPoint(((long)y<<32)|(uint)x); var b=new System.Text.StringBuilder(99); GetClassName(h,b,99); r+="| "+b; b.Clear(); GetClassName(GetAncestor(h,2),b,99); return r+" / "+b; }
+  delegate IntPtr LL(int n, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, LL p, IntPtr m, uint t);
+  [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int n, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern int GetMessage(byte[] m, IntPtr h, uint a, uint b);
+  static LL km, mm; public static string Seen=""; public static int Moves;
+  public static void Probe() { var t=new Thread(()=>{ km=(n,w,l)=>{ Seen+=w.ToInt32().ToString("X")+":"+Marshal.ReadInt32(l).ToString("X")+" "; return CallNextHookEx(IntPtr.Zero,n,w,l); }; mm=(n,w,l)=>{ Moves++; return CallNextHookEx(IntPtr.Zero,n,w,l); };
+    Seen+=(SetWindowsHookEx(13,km,IntPtr.Zero,0)!=IntPtr.Zero)+" "+(SetWindowsHookEx(14,mm,IntPtr.Zero,0)!=IntPtr.Zero)+" "; var b=new byte[64]; while(GetMessage(b,IntPtr.Zero,0,0)>0){} }); t.IsBackground=true; t.Start(); }
   public static void Click() { mouse_event(2,0,0,0,UIntPtr.Zero); Thread.Sleep(60); mouse_event(4,0,0,0,UIntPtr.Zero); }
 }
 '@
@@ -80,7 +87,9 @@ function Rec($name) {
 function Mark($m) { "$nm $([math]::Round(((Get-Date)-$t0).TotalSeconds,2)) $m" | Tee-Object "$out\marks.txt" -Append }
 function Stop-Rec { $rec.StandardInput.Write('q'); [void]$rec.WaitForExit(15000) }
 function Menu($p) { [W]::Move($p[0]-14, $p[1]+34, 900); Start-Sleep -m 400; Mark 'ctrl-down'; [W]::Ctrl($true); Start-Sleep -m 250; [W]::Move($p[0], $p[1]+6, 350); Start-Sleep -m 900
-  if ($quick) { "keys/window: $([W]::Diag([int]$p[0], [int]$p[1]+6))"
+  if ($quick) { "probe: $([W]::Seen) moves $([W]::Moves)"; "timeout: $((Get-ItemProperty 'HKCU:\Control Panel\Desktop').LowLevelHooksTimeout)"
+    & "$env:USERPROFILE\.dotnet\tools\dotnet-stack.exe" report -p $proc.Id | Out-File "$out\stack.txt" -Encoding utf8
+    "keys/window: $([W]::Diag([int]$p[0], [int]$p[1]+6))"
     $e = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point $p[0], ($p[1]+6))); $wk = [Windows.Automation.TreeWalker]::ControlViewWalker
     for ($i=0; $e -and $i -lt 12; $i++) { "  $($e.Current.ControlType.ProgrammaticName) '$($e.Current.Name)' $($e.Current.ClassName) $($e.Current.BoundingRectangle)"; $e = $wk.GetParent($e) } }
   [W]::Ctrl($false); Mark 'ctrl-up' }
@@ -89,6 +98,7 @@ function Aim($p, $i, $n, $ms) { $a = (-90 + $i*360/$n)*[math]::PI/180; [W]::Move
 function Run($theme) {
   OpenDemo; [W]::Move($sw*0.75, $sh*0.75, 200)
   $p = Pos 'Mountains.png'
+  if ($quick) { [W]::Probe(); Start-Sleep 1 }
   Rec "single-$theme"; Menu $p; Aim $p 3 8 500; Aim $p 1 8 600; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 4; Mark 'end'; Stop-Rec; Start-Sleep 5
   if ($quick) { Start-Process $app; Start-Sleep 3; Rec 'second'; Start-Sleep 1; Stop-Rec; return }
