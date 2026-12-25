@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
-$quick = $false
+$quick = $true
 $out = Join-Path $PWD 'out'; New-Item -ItemType Directory -Force $out | Out-Null
-$app = Join-Path $PWD 'app\HoverConvert.exe'
+$app = Join-Path $PWD 'dbg\HoverConvert.exe'
 $ff = (Get-Command ffmpeg).Source
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase, System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition @'
