@@ -57,6 +57,7 @@ public static class JobRunner
         var errors = new List<(string file, Exception ex)>();
         var sw = Stopwatch.StartNew();
         int done = 0, notSmaller = 0;
+        bool finished = false; // only touched on the UI thread
 
         try
         {
@@ -90,6 +91,7 @@ public static class JobRunner
                     if (eligible.Count > 1)
                         _ = Application.Current.Dispatcher.BeginInvoke(() =>
                         {
+                            if (finished) return; // queued before the job ended, but the toast already shows the result
                             toast.SetProgress((double)n / eligible.Count);
                             toast.Set(ToastKind.Progress, working, $"{n} of {eligible.Count} files");
                         });
@@ -102,6 +104,7 @@ public static class JobRunner
                  .SetActions().AutoClose(TimeSpan.FromSeconds(4));
             return;
         }
+        finally { finished = true; }
 
         Log.Info($"Job to {target}: {outputs.Count} ok, {errors.Count} failed, {skipped} skipped in {sw.ElapsedMilliseconds} ms");
 
