@@ -30,6 +30,12 @@ public static class W {
     while (s.ElapsedMilliseconds<ms) { double t=s.ElapsedMilliseconds/(double)ms; t=t*t*(3-2*t); At(sx+(x-sx)*t, sy+(y-sy)*t); Thread.Sleep(8); } At(x,y); }
   public static void Ctrl(bool d) { keybd_event(0x11,0x1D,d?0u:2u,UIntPtr.Zero); }
   public static void Key(byte k) { keybd_event(k,0,0,UIntPtr.Zero); Thread.Sleep(40); keybd_event(k,0,2,UIntPtr.Zero); }
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(long p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder b, int n);
+  public static string Diag(int x, int y) { var r=""; for (int i=1;i<255;i++) if ((GetAsyncKeyState(i)&0x8000)!=0) r+=i.ToString("X2")+" ";
+    var h=WindowFromPoint(((long)y<<32)|(uint)x); var b=new System.Text.StringBuilder(99); GetClassName(h,b,99); r+="| "+b; b.Clear(); GetClassName(GetAncestor(h,2),b,99); return r+" / "+b; }
   public static void Click() { mouse_event(2,0,0,0,UIntPtr.Zero); Thread.Sleep(60); mouse_event(4,0,0,0,UIntPtr.Zero); }
 }
 '@
@@ -41,7 +47,7 @@ $sw = [W]::GetSystemMetrics(0); $sh = [W]::GetSystemMetrics(1); "Screen: $sw x $
 $cfg = "$env:LOCALAPPDATA\HoverConvert"; New-Item -ItemType Directory -Force $cfg | Out-Null
 '{"WelcomeShown":true}' | Set-Content "$cfg\settings.json"
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-Set-ItemProperty $adv HideFileExt 0
+Set-ItemProperty $adv HideFileExt 0; Set-ItemProperty $adv IconsOnly 0
 $shell = New-Object -ComObject Shell.Application
 
 function Theme($light) {
@@ -73,7 +79,11 @@ function Rec($name) {
 }
 function Mark($m) { "$nm $([math]::Round(((Get-Date)-$t0).TotalSeconds,2)) $m" | Tee-Object "$out\marks.txt" -Append }
 function Stop-Rec { $rec.StandardInput.Write('q'); [void]$rec.WaitForExit(15000) }
-function Menu($p) { [W]::Move($p[0]-14, $p[1]+34, 900); Start-Sleep -m 400; Mark 'ctrl-down'; [W]::Ctrl($true); Start-Sleep -m 250; [W]::Move($p[0], $p[1]+6, 350); Start-Sleep -m 900; [W]::Ctrl($false); Mark 'ctrl-up' }
+function Menu($p) { [W]::Move($p[0]-14, $p[1]+34, 900); Start-Sleep -m 400; Mark 'ctrl-down'; [W]::Ctrl($true); Start-Sleep -m 250; [W]::Move($p[0], $p[1]+6, 350); Start-Sleep -m 900
+  if ($quick) { "keys/window: $([W]::Diag([int]$p[0], [int]$p[1]+6))"
+    $e = [Windows.Automation.AutomationElement]::FromPoint((New-Object Windows.Point $p[0], ($p[1]+6))); $wk = [Windows.Automation.TreeWalker]::ControlViewWalker
+    for ($i=0; $e -and $i -lt 12; $i++) { "  $($e.Current.ControlType.ProgrammaticName) '$($e.Current.Name)' $($e.Current.ClassName) $($e.Current.BoundingRectangle)"; $e = $wk.GetParent($e) } }
+  [W]::Ctrl($false); Mark 'ctrl-up' }
 function Aim($p, $i, $n, $ms) { $a = (-90 + $i*360/$n)*[math]::PI/180; [W]::Move($p[0]+100*[math]::Cos($a), $p[1]+100*[math]::Sin($a), $ms); Start-Sleep -m 700; Mark "aim $i/$n" }
 
 function Run($theme) {
@@ -81,7 +91,7 @@ function Run($theme) {
   $p = Pos 'Mountains.png'
   Rec "single-$theme"; Menu $p; Aim $p 3 8 500; Aim $p 1 8 600; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 4; Mark 'end'; Stop-Rec; Start-Sleep 5
-  if ($quick) { return }
+  if ($quick) { Start-Process $app; Start-Sleep 3; Rec 'second'; Start-Sleep 1; Stop-Rec; return }
   $p = Pos 'Report.pdf'
   Rec "pdf-$theme"; Menu $p; Aim $p 4 5 400; Aim $p 0 5 500; [W]::Click(); Mark 'click'
   Start-Sleep -m 500; [W]::Move($sw*0.6, $sh*0.72, 700); Start-Sleep 5; Mark 'end'; Stop-Rec; Start-Sleep 5
