@@ -13,14 +13,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: global.json }
-      - name: Build instrumented copy
+      - name: Build copy that keeps the menu open
         shell: bash
         run: |
           f=src/HoverConvert/UI/RadialMenuWindow.xaml.cs
-          sed -i 's|if (_closing) return;\r\?$|if (_closing) return; Log.Info("CLOSE " + Native.GetForegroundWindow() + " " + Native.GetClassName(Native.GetForegroundWindow()) + Environment.StackTrace);|' $f
-          sed -i 's|^\( *\)DpiChanged += |Activated += (_, _) => Log.Info("ACTIVATED"); Deactivated += (_, _) => Log.Info("DEACTIVATED"); DpiChanged += |' $f
-          sed -i 's|^\( *\)PlayOpenAnimation();|Log.Info("OPENED"); PlayOpenAnimation();|' $f
-          git diff --stat
+          sed -i 's|Deactivated += (_, _) => CloseAnimated();|Deactivated += (_, _) => { if (_opened) CloseAnimated(); };|; s|^    private bool _closing;|    private bool _closing, _opened;|; s|^\( *\)PlayOpenAnimation();|_opened = true; PlayOpenAnimation();|' $f
+          git diff
           dotnet build src/HoverConvert -c Release -o dbg
       - name: Get app and tools
         shell: pwsh

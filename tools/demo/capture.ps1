@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$quick = $true
+$quick = $false
 $out = Join-Path $PWD 'out'; New-Item -ItemType Directory -Force $out | Out-Null
 $app = Join-Path $PWD 'dbg\HoverConvert.exe'
 $ff = (Get-Command ffmpeg).Source
