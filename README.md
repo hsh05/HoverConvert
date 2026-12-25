@@ -10,7 +10,12 @@
 
 ---
 
-<!-- TODO: add a screenshot or GIF of the radial menu here, e.g. docs/demo.gif -->
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
+  <img src="docs/images/demo-light.gif" alt="Holding Ctrl over Mountains.png in File Explorer opens a radial menu; picking JPG saves Mountains.jpg next to it">
+</picture>
+</p>
 
 ## Features
 
@@ -20,6 +25,36 @@
 - **Never overwrites.** Output goes next to the original. If the name is taken, you get `name (1).ext`.
 - **Quiet.** Runs in the tray with small toasts that don't steal focus. Pause it, start it with Windows, or check which optional tools are installed.
 - **Respects your setup.** Follows the light/dark theme and accent colour, supports per-monitor DPI and long paths.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="33%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-pdf-dark.png">
+  <img src="docs/images/menu-pdf-light.png" alt="Radial menu around a PDF with DOCX, MD, TXT, JPG and Compress">
+</picture>
+    </td>
+    <td width="33%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-batch-dark.png">
+  <img src="docs/images/menu-batch-light.png" alt="Radial menu over four selected pictures, showing 4 files in the center">
+</picture>
+    </td>
+    <td width="33%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/missing-tool-dark.png">
+  <img src="docs/images/missing-tool-light.png" alt="Toast saying PDF needs LibreOffice, with buttons to copy the install command or install now">
+</picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">PDF to Word, Markdown, text or JPG</td>
+    <td align="center">A whole selection at once</td>
+    <td align="center">Tells you when a tool is missing</td>
+  </tr>
+</table>
 
 ## Supported conversions
 

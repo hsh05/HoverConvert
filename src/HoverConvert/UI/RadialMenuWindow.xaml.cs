@@ -29,6 +29,7 @@ public partial class RadialMenuWindow : Window
     private readonly List<ItemVisual> _items = new();
     private int _highlighted = -1;
     private bool _closing;
+    private bool _opened;   // false while ShowAt is still taking the focus
     private int _anchorX, _anchorY;
     private IntPtr _previousWindow;
 
@@ -48,7 +49,9 @@ public partial class RadialMenuWindow : Window
         ShowDefaultCenter();
 
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Reposition); // after WPF applies the new size
-        Deactivated += (_, _) => CloseAnimated();
+        // Forcing the focus in ShowAt can deactivate the window for a moment before activating it again.
+        // Only a deactivation after that means the user went elsewhere.
+        Deactivated += (_, _) => { if (_opened) CloseAnimated(); };
         KeyDown += OnKeyDown;
         MouseMove += (_, e) => HighlightFromPoint(e.GetPosition(Root));
         MouseLeftButtonUp += OnClick;
@@ -69,6 +72,7 @@ public partial class RadialMenuWindow : Window
         try { Native.ForceForeground(new WindowInteropHelper(this).Handle); } catch { }
         Activate();
         Focus();
+        _opened = true;
         PlayOpenAnimation();
     }
 
